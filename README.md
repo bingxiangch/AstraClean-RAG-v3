@@ -129,6 +129,47 @@ audit history are not deleted. You can then import your own KB/CL JSON files:
 [{"id": "C1", "attr": "road", "dirty": "Ave", "clean": "Avenue"}]
 ```
 
+## Experiments (paper)
+
+The paper evaluation covers **4 datasets** — Beers, Hospital, Tax and
+AddressTable — with two backbones (`qwen2.5:7b-instruct` locally and
+`DeepSeek-V4-Flash` hosted) and four knowledge configurations (LLM-only,
+DKB-only, CL-only, Full). This gives **32 RQ1 runs**, plus **4 RQ2 runs**
+(CL-30 and Acquired DKB + CL-10 on Beers and AddressTable; CL-10 is reused
+from RQ1).
+
+The runnable scripts are in `experiments/simple_scripts/`:
+`split.py`, `make_cl.py`, `make_kb.py`, `run.py`, `score.py`,
+`prepare_acquisition.py` and `acquire.py`. A four-step protocol version is in
+`experiments/scripts/`.
+
+Typical run for one dataset:
+
+```bash
+cd experiments/simple_scripts
+
+python split.py ../../testdata/beers/dirty.csv ../../testdata/beers/clean.csv out/beers
+python make_cl.py out/beers
+python make_kb.py out/beers --source sample
+python run.py out/beers --model strong --config full
+python score.py out/beers/test_dirty.csv out/beers/test_clean.csv \
+  --all --per-column --out out/beers/scores.csv
+```
+
+Run outputs and logs are stored under:
+
+```text
+experiments/simple_scripts/out/<dataset>/
+  cleaned_<model>_<config>.csv
+  log_<model>_<config>.jsonl
+  scores.csv
+  cl.json / cl_large.json / dkb_*.json
+```
+
+`log_*.jsonl` holds one record per cell (prompt, raw answer, mode, evidence,
+tokens, latency) and doubles as the resumable cache. Generated outputs are
+gitignored; they are not part of the repository.
+
 ## Repository layout
 
 ```text
