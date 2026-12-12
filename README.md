@@ -184,12 +184,3 @@ docs/README_full.md      detailed original README
 Generated experiment outputs live under `experiments/simple_scripts/out/` and are
 not committed. They are described in [experiments/simple_scripts/README.md](experiments/simple_scripts/README.md)
 and [docs/README_full.md](docs/README_full.md).
-
-## Notes
-
-- The app store is `backend/data/research.db`; traces are written to
-  `backend/data/traces/`.
-- The demo is a research prototype: the model suggestions are evidence-backed
-  proposals, not automatic corrections. Review remains the final step.
-- The empirical experiment protocol and result tables are kept separate from this
-  demo README; see the `experiments/` directory.
