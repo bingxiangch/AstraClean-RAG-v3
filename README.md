@@ -1,10 +1,38 @@
 # AstraClean-RAG
 
-A research prototype for **LLM-assisted tabular data cleaning** with two knowledge
-sources: a reviewed **Domain Knowledge Base (DKB)** and a **Correction Log (CL)** of
-validated past repairs. The system retrieves both, mediates with an LLM, and leaves
-the final decision to a human reviewer. Corrections can be abstracted into candidate
-rules and promoted into the DKB after review.
+**A research demo for LLM-assisted tabular data cleaning.** It shows how a language
+model can clean one cell at a time using two knowledge sources: a reviewed
+**Domain Knowledge Base (DKB)** of conventions and a **Correction Log (CL)** of
+validated past repairs. The demo keeps the human in control and also shows how
+repeated corrections can be turned into a reusable DKB rule.
+
+> This is a research prototype, not a production data-cleaning system.
+
+![Architecture](docs/images/architecture.png)
+
+## What this demo is for
+
+The demo is meant to show the workflow, not just a final cleaned table:
+
+- **Grounded repair** — the model receives retrieved DKB rules and CL cases, not only
+  its own parametric knowledge.
+- **Transparent evidence** — the retrieved rule and correction evidence are shown
+  side by side for the selected cell.
+- **Human authority** — the reviewer accepts, edits, rejects or confirms the original.
+- **Cumulative knowledge** — accepted corrections enter the CL; recurring corrections
+  can be drafted into a rule and approved into the DKB.
+
+The bundled demo scenario is **AddressTable**, a register of US venue addresses.
+Typical repairs are:
+
+| Column | Dirty | Expected |
+|---|---|---|
+| `road` | `Dorchester Ave` | `Dorchester Avenue` |
+| `road` | `Hennepin Ave South` | `Hennepin Avenue South` |
+| `postcode` | `2127` | `02127` |
+| `region` | `MA` | `Massachusetts` |
+| `country` | `US` / `USA` | `United States` |
+| `country_code` | *(empty)* | `us` |
 
 ## Quick start
 
@@ -26,98 +54,101 @@ npm install
 npm start                     # http://localhost:3000
 ```
 
-The default local model is `qwen2.5:7b-instruct` served by Ollama; a hosted
+The default local model is `qwen2.5:7b-instruct` served by Ollama. A hosted
 strong model can be configured through `STRONG_*` or `DEEPSEEK_*` in
 `backend/.env`.
+
+## Demo walkthrough
+
+### 1. Import the demo knowledge
+
+Open **Knowledge**. With dataset `addresstable`, click **Import bundled rules and
+cases**. This loads the demo DKB and CL into the SQLite store.
+
+### 2. Clean a CSV
+
+Open **Clean**:
+
+1. Upload `testdata/AddressTable/slice_us_dirty.csv` (ten demo records; the UI
+   ignores the empty comma-only rows).
+2. Set dataset `addresstable`.
+3. Select the target column, e.g. `road`.
+4. Optionally select context columns and a one-off instruction.
+5. Click **Run cleaning**.
+
+The result table shows the original value, the suggested repair and the status.
+The first row is selected automatically. The evidence panel below shows the
+**DKB rules on the left and the CL cases on the right**, together with the
+mediation state and justification.
+
+| Cleaning page | Knowledge page |
+|---|---|
+| ![Clean](docs/images/cleaning.png) | ![Knowledge](docs/images/knowledge.png) |
+
+### 3. Review the repair
+
+For each row, choose:
+
+- **Accept** — the suggested value becomes part of the corrected CSV and a CL case.
+- **Edit** — enter a different value and record the edited decision.
+- **Reject** — the original value is kept.
+- **Confirm original** — the original was already correct; this goes to
+  `confirmed_values`, not the CL.
+
+Unchanged rows (where the suggested value equals the original) only offer
+**Confirm original** / **Edit**. The corrected table can be downloaded as CSV.
+
+### 4. Use the review queue
+
+Cells routed to review appear under **Review**. You can accept, edit or confirm
+them there as well.
+
+### 5. Learn a rule from corrections
+
+Open **Knowledge → Correction History (CL)** and click **Learn rule from
+corrections**:
+
+1. Choose a column (for the demo, `region`).
+2. Draft one rule from that column's corrections.
+3. Inspect the rule, its supporting cases, and the consistency/preservation checks.
+4. Approve the rule; it appears immediately under **Domain Rules (DKB)**.
+
+This is the CL-to-DKB acquisition path shown in the knowledge page screenshot.
+
+### 6. Clear and import your own knowledge
+
+**Knowledge → Clear stored knowledge** removes stored DKB rules and CL cases
+for the selected dataset (optionally all datasets). Bundled JSONL files and the
+audit history are not deleted. You can then import your own KB/CL JSON files:
+
+```json
+[{"id": "R1", "attr": "road", "text": "Street types are written in full."}]
+```
+
+```json
+[{"id": "C1", "attr": "road", "dirty": "Ave", "clean": "Avenue"}]
+```
 
 ## Repository layout
 
 ```text
-backend/                 FastAPI app, research engine, SQLite store
+backend/                 FastAPI, research engine, SQLite store
 frontend/                React UI: Clean / Review / Knowledge
-experiments/
-  scripts/               four-step protocol: prep, draft_kb, run, score
-  simple_scripts/        lightweight split/make_cl/make_kb/run/score/acquire
-  testdata/              normalized copies used by simple_scripts
-  archive/               older AddressTable pipeline and stray inputs
-testdata/                benchmark CSVs and bundled DKB/CL JSONL
+testdata/                demo CSVs and bundled DKB/CL JSONL
+experiments/             experiment scripts and generated-run instructions
+docs/images/             architecture and UI screenshots
 docs/README_full.md      detailed original README
-split.py                 root wrapper for the simple split command
 ```
 
-## Where the data lives
+Generated experiment outputs live under `experiments/simple_scripts/out/` and are
+not committed. They are described in [experiments/simple_scripts/README.md](experiments/simple_scripts/README.md)
+and [docs/README_full.md](docs/README_full.md).
 
-Everything generated by the experiments is written under
-`experiments/simple_scripts/out/<dataset>/` and is **not committed**:
+## Notes
 
-| File | Meaning |
-|---|---|
-| `split.json` | 30/70 row split; knowledge/test row numbers |
-| `columns.json` | target attributes |
-| `cl.json` | up to 10 validated corrections per attribute |
-| `cl_large.json` | 30 per attribute (original 10 + 20 acquired) |
-| `dkb_sample.json` | prepared DKB rules |
-| `dkb_acquisition_20.json` | rules acquired from the extra 20 corrections |
-| `cells.jsonl` | error cells with split, context and trial flag (four-script pipeline) |
-| `cleaned_<model>_<config>.csv` | test table with repairs filled in; input to `score.py` |
-| `log_<model>_<config>.jsonl` | one line per cell: prompt, raw answer, mode, evidence, tokens, latency; doubles as a cache |
-| `scores.csv` | precision/recall/F1 per run and per attribute |
-
-The running app uses `backend/data/research.db` (SQLite) and
-`backend/data/traces/*.jsonl`; both are runtime artifacts and gitignored.
-
-## Experiment flow
-
-For one dataset (for example `addresstable`):
-
-```bash
-# 1. split rows into knowledge (30%) and test (70%)
-python split.py testdata/AddressTable/slice_us_dirty_2000.csv \
-                testdata/AddressTable/slice_us_clean_2000.csv out/addresstable
-
-# 2. sample the Correction Log
-python make_cl.py out/addresstable --columns road,house_number,postcode,locality,region,country,country_code
-
-# 3. draft the prepared DKB; review and save as dkb_sample.json
-python make_kb.py out/addresstable --source sample
-
-# 4. run configurations: llm | dkb | cl | full | cl_large | full_acq | dkb_acq
-python run.py out/addresstable --model strong --config full
-
-# 5. score all cleaned outputs
-python score.py out/addresstable/test_dirty.csv out/addresstable/test_clean.csv \
-  --all --per-column --out out/addresstable/scores.csv
-```
-
-Configurations differ only in the evidence supplied to the model:
-`llm` = none, `dkb` = rules, `cl` = 10 cases, `full` = rules + 10 cases,
-`cl_large` = 30 cases, `dkb_acq` = acquired rules, `full_acq` = acquired rules +
-10 cases. `log_*.jsonl` is also the resumable cache: rerunning the same command
-continues where it stopped.
-
-The four-step protocol version lives in `experiments/scripts/` and produces
-`cells.jsonl` plus trial/test splits and the paper tables.
-
-## Demo flow
-
-1. **Clean**: upload a CSV, choose the target column and context, run cleaning,
-   inspect the retrieved DKB rules and CL cases side by side, then accept / edit /
-   reject / confirm the original.
-2. **Review**: handle cells routed to human review.
-3. **Knowledge**: browse DKB and CL, click a row for details, or use
-   **Learn rule from corrections** to draft one rule from a column's CL, inspect
-   consistency/preservation checks and supporting cases, and approve it into the DKB.
-
-## Tests
-
-```bash
-cd backend
-pip install -r requirements-dev.txt
-python -m pytest -q
-```
-
-## Data
-
-AddressTable is redistributed under CC BY 4.0; the other benchmarks are
-available from their original sources. See `testdata/AddressTable/README.md`
-and `docs/README_full.md` for details.
+- The app store is `backend/data/research.db`; traces are written to
+  `backend/data/traces/`.
+- The demo is a research prototype: the model suggestions are evidence-backed
+  proposals, not automatic corrections. Review remains the final step.
+- The empirical experiment protocol and result tables are kept separate from this
+  demo README; see the `experiments/` directory.
