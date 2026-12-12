@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Routes, Route } from "react-router-dom";
-import { MainPage } from "./routes";
 import { ThemeProvider } from "@mui/material/styles";
 import { CssBaseline, Box } from "@mui/material";
+
+import { MainPage } from "./routes";
 import { lightTheme, darkTheme } from "./themes";
 
 const App = () => {
@@ -10,15 +11,15 @@ const App = () => {
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
-    const savedDarkMode = localStorage.getItem("darkMode") === "true";
-    setDarkMode(savedDarkMode);
+    setDarkMode(localStorage.getItem("darkMode") === "true");
   }, []);
 
   const toggleDarkMode = () => {
-    const currentMode = !darkMode;
-    localStorage.setItem("darkMode", currentMode);
-    setDarkMode(currentMode);
+    const next = !darkMode;
+    localStorage.setItem("darkMode", next);
+    setDarkMode(next);
   };
+
   return (
     <ThemeProvider theme={darkMode ? darkTheme : lightTheme}>
       <CssBaseline />
@@ -33,7 +34,7 @@ const App = () => {
                 toggleDarkMode={toggleDarkMode}
               />
             }
-          ></Route>
+          />
         </Routes>
       </Box>
     </ThemeProvider>

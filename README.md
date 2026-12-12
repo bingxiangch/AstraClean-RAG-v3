@@ -1,138 +1,123 @@
 # AstraClean-RAG
 
-**A Retrieval-Augmented Generation (RAG) framework for intelligent tabular data cleaning with LLM-powered conflict mediation.**  
-AstraClean-RAG combines large language models with dual-source retrieval to make data cleaning more reliable, explainable, and reusable.
+A research prototype for **LLM-assisted tabular data cleaning** with two knowledge
+sources: a reviewed **Domain Knowledge Base (DKB)** and a **Correction Log (CL)** of
+validated past repairs. The system retrieves both, mediates with an LLM, and leaves
+the final decision to a human reviewer. Corrections can be abstracted into candidate
+rules and promoted into the DKB after review.
 
-- **Dual Sources of Evidence:**  
-  1. **Historical correction logs** capturing verified past fixes and corrections.  
-  2. **Domain knowledge bases** encoding valid rules, mappings, formats, and constraints.  
+## Quick start
 
-- **Core Capabilities:**  
-  ✓ Dual-source retrieval-augmented cleaning for consistency and transparency  
-  ✓ LLM-based conflict mediation when sources disagree  
-  ✓ Lightweight domain knowledge base (KB) construction from clean data  
-  ✓ Human-in-the-loop verification and feedback logging  
-  ✓ Continuous improvement through accumulated corrections  
+Backend:
 
----
-
----
-
-## Version History
-
-### v2.0
--  **LLM-based Conflict Mediation:** Intelligent analysis of disagreements between dual sources with reasoning 
--  **Domain KB Construction:** Generate domain rules directly from clean data samples 
--  **More evaluation dataset:** Added more datasets for evaluation
-### v1.0
-- Dual-source retrieval from domain KB and historical logs  
-- Basic LLM-powered suggestion generation with confidence scores  
-- Human-in-the-loop approval workflow  
-- See [v1.0 release](https://github.com/bingxiangch/AstraClean-RAG/tree/v1.0)
----
-
-### System Overview
-
-
-
-![System Architecture v2](system_image/system_architecture_v2.png)  
-*Dual-source retrieval, KB indexing, and LLM-based conflict mediation workflow (v2).*
-![Demo Interface v2](system_image/Demo_v2.png)  
-*Interactive web UI for data upload, configuration, cleaning, and result review (v2).*
-
-![KB & Log Indexing v2](system_image/kb_log_index_v2.png)  
-*Qdrant-based indexing strategy for domain KB and historical correction logs.*
-
-![High-Level Pipeline](system_image/high_level.drawio.png)  
-*High-level integration of AstraClean-RAG in the data engineering pipeline.*
----
-
-### System Architecture (v2)
-
-Given a tabular dataset and lightweight cleaning instructions, the system identifies anomalous cells, retrieves evidence from both the Domain Knowledge Base (DKB) and the Correction Log (CL), and sends the retrieved evidence to an LLM-based mediation layer. The output is then presented to a human reviewer as either a suggested repair or a structured summary of conflicting evidence. Once the reviewer makes a final decision, the validated correction is appended to the CL for future reuse.  
----
-
-### What's New in v2 (from v1)
-
-
-#### 1. **LLM-Based Conflict Mediation**
-
-The system retrieves evidence from both the domain knowledge base (DKB) and the history log (CL), and formats them into structured contexts.  
-These contexts are then provided to the LLM together with a mediation instruction.
-
-The LLM analyzes whether the two sources support the same repair:
-- If they are aligned, it returns a unified repair suggestion.
-- If they disagree, it generates a structured conflict summary for human review.
-
-#### 2. **Automated Domain KB Construction**
-
-Generate domain-specific rules directly from clean data samples without manual rule writing. Supports column-level rule generation with human review workflow.
-
-
-
-
----
-
-## Quick Start
-
-### 1) Backend
-
-```
+```bash
 cd backend
-python3.11 -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env
-```
-
-Edit the file `backend/.env` and add:
-
-```
-QDRANT_URL=
-QDRANT_API_KEY=
-OPENAI_API_KEY=
-OPENAI_MODEL=
-```
-
-Run the backend server:
-
-```
+cp .env.example .env          # Ollama by default
 uvicorn main:app --reload
 ```
 
----
-
-### 2) Frontend
-
-```
-cd frontend
-npm install
-npm start
-```
-The application hosted locally will run on port **3000**:  
-[http://localhost:3000/](http://localhost:3000/)
-
----
-
-
-
-## Key Configuration
-
-### Environment Variables (`.env`)
+Frontend:
 
 ```bash
-# Qdrant Vector DB
-QDRANT_URL=http://localhost:6333
-QDRANT_API_KEY=xxx
-
-# LLM Providers
-OPENAI_API_KEY=sk-xxx
-OPENAI_MODEL=gpt-4
-
+cd frontend
+npm install
+npm start                     # http://localhost:3000
 ```
 
+The default local model is `qwen2.5:7b-instruct` served by Ollama; a hosted
+strong model can be configured through `STRONG_*` or `DEEPSEEK_*` in
+`backend/.env`.
 
-## Acknowledgment
+## Repository layout
 
-Parts of this project are adapted from RetClean.
+```text
+backend/                 FastAPI app, research engine, SQLite store
+frontend/                React UI: Clean / Review / Knowledge
+experiments/
+  scripts/               four-step protocol: prep, draft_kb, run, score
+  simple_scripts/        lightweight split/make_cl/make_kb/run/score/acquire
+  testdata/              normalized copies used by simple_scripts
+  archive/               older AddressTable pipeline and stray inputs
+testdata/                benchmark CSVs and bundled DKB/CL JSONL
+docs/README_full.md      detailed original README
+split.py                 root wrapper for the simple split command
+```
 
+## Where the data lives
 
+Everything generated by the experiments is written under
+`experiments/simple_scripts/out/<dataset>/` and is **not committed**:
+
+| File | Meaning |
+|---|---|
+| `split.json` | 30/70 row split; knowledge/test row numbers |
+| `columns.json` | target attributes |
+| `cl.json` | up to 10 validated corrections per attribute |
+| `cl_large.json` | 30 per attribute (original 10 + 20 acquired) |
+| `dkb_sample.json` | prepared DKB rules |
+| `dkb_acquisition_20.json` | rules acquired from the extra 20 corrections |
+| `cells.jsonl` | error cells with split, context and trial flag (four-script pipeline) |
+| `cleaned_<model>_<config>.csv` | test table with repairs filled in; input to `score.py` |
+| `log_<model>_<config>.jsonl` | one line per cell: prompt, raw answer, mode, evidence, tokens, latency; doubles as a cache |
+| `scores.csv` | precision/recall/F1 per run and per attribute |
+
+The running app uses `backend/data/research.db` (SQLite) and
+`backend/data/traces/*.jsonl`; both are runtime artifacts and gitignored.
+
+## Experiment flow
+
+For one dataset (for example `addresstable`):
+
+```bash
+# 1. split rows into knowledge (30%) and test (70%)
+python split.py testdata/AddressTable/slice_us_dirty_2000.csv \
+                testdata/AddressTable/slice_us_clean_2000.csv out/addresstable
+
+# 2. sample the Correction Log
+python make_cl.py out/addresstable --columns road,house_number,postcode,locality,region,country,country_code
+
+# 3. draft the prepared DKB; review and save as dkb_sample.json
+python make_kb.py out/addresstable --source sample
+
+# 4. run configurations: llm | dkb | cl | full | cl_large | full_acq | dkb_acq
+python run.py out/addresstable --model strong --config full
+
+# 5. score all cleaned outputs
+python score.py out/addresstable/test_dirty.csv out/addresstable/test_clean.csv \
+  --all --per-column --out out/addresstable/scores.csv
+```
+
+Configurations differ only in the evidence supplied to the model:
+`llm` = none, `dkb` = rules, `cl` = 10 cases, `full` = rules + 10 cases,
+`cl_large` = 30 cases, `dkb_acq` = acquired rules, `full_acq` = acquired rules +
+10 cases. `log_*.jsonl` is also the resumable cache: rerunning the same command
+continues where it stopped.
+
+The four-step protocol version lives in `experiments/scripts/` and produces
+`cells.jsonl` plus trial/test splits and the paper tables.
+
+## Demo flow
+
+1. **Clean**: upload a CSV, choose the target column and context, run cleaning,
+   inspect the retrieved DKB rules and CL cases side by side, then accept / edit /
+   reject / confirm the original.
+2. **Review**: handle cells routed to human review.
+3. **Knowledge**: browse DKB and CL, click a row for details, or use
+   **Learn rule from corrections** to draft one rule from a column's CL, inspect
+   consistency/preservation checks and supporting cases, and approve it into the DKB.
+
+## Tests
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+## Data
+
+AddressTable is redistributed under CC BY 4.0; the other benchmarks are
+available from their original sources. See `testdata/AddressTable/README.md`
+and `docs/README_full.md` for details.

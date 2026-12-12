@@ -1,0 +1,29 @@
+{
+  "name": "addresstable-e2",
+  "datasets": [
+    {
+      "name": "addresstable",
+      "dirty_path": "testdata/AddressTable/slice_us_dirty.csv",
+      "clean_path": "testdata/AddressTable/slice_us_clean.csv",
+      "entity_column": "id",
+      "key_column": "id",
+      "context_columns": ["country_code", "locality", "region"]
+    }
+  ],
+  "methods_e1": [],
+  "methods_e2": [
+    "sequential",
+    "conference",
+    "evidence_parallel",
+    "role_aware",
+    "parallel_generic_check",
+    "both_direct"
+  ],
+  "top_k_rules": 5,
+  "top_k_cases": 5,
+  "cl_per_column": 20,
+  "max_test_cells": null,
+  "seed": 42,
+  "allow_paid_apis": false,
+  "mock": false
+}

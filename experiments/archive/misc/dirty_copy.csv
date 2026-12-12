@@ -1,0 +1,11 @@
+index,beer_name,style,ounces,abv,ibu,brewery_id,brewery_name,city,state
+1,Pub Beer,American Pale Lager,355 ml,5Ê%,N/A,408,10 Barrel Brewing Company,Bend,OR
+2,Devil's Cup,American Pale Ale (APA),12.0 oz.,0.066,N/A,177,18th Street Brewery,Gary,IN
+3,Rise of the Phoenix,American IPA,12.0 ounce,6.60%,N/A,177,18th Street Brewery,Gary,IN
+4,Sinister,American Double / Imperial IPA,12.0 oz,0.09%,N/A,177,18th Street Brewery,Gary,IN
+5,Sex and Candy,American IPA,0.355 L,7.5 percent,N/A,177,18th Street Brewery,Gary,IN
+6,Black Exodus,Oatmeal Stout,about 12 oz,0.077,N/A,177,18th Street Brewery,Gary,IN
+7,Lake Street Express,American Pale Ale (APA),12.0 oz.,0.05%,N/A,177,18th Street Brewery,Gary,IN
+8,Foreman,American Porter,12.0 ounce,0.065,N/A,177,18th Street Brewery,Gary,IN
+9,Jade,American Pale Ale (APA),roughly 355 ml,5.5 percent,N/A,177,18th Street Brewery,Gary,IN
+10,Cone Crusher,American Double / Imperial IPA,12.0 ounce,0.086,N/A,177,18th Street Brewery,Gary,IN

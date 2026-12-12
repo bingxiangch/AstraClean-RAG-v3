@@ -19,9 +19,26 @@ backend/venv/
 
 # testing
 /coverage
+.pytest_cache/
+
+# research-engine local artifacts
+backend/data/
+experiments/outputs/
+experiments/runs/
+out/
 
 # production
 /build
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.bbl
+*.blg
+*.synctex.gz
+*.fls
+*.fdb_latexmk
 
 # System files
 .DS_Store

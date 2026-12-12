@@ -1,57 +1,54 @@
 import React from "react";
 import {
-  Stack,
   AppBar,
+  FormControlLabel,
+  Stack,
   Toolbar,
   Typography,
-  FormControlLabel,
 } from "@mui/material";
 import ThemeSwitch from "./ThemeSwitch";
 
-const Header = (props) => {
-  return (
-    <AppBar position="sticky" sx={{ height: "100%" }}>
-      <Toolbar variant="dense" sx={{ height: "100%" }}>
-        <Typography variant="h3" fontWeight="bold" flex={1}>
-          {props.text}
-        </Typography>
-        <Stack direction="row" spacing={5} alignItems="center" flex={1}>
+const NAV = [
+  ["clean", "Clean"],
+  ["review", "Review"],
+  ["knowledge", "Knowledge"],
+];
+
+const Header = (props) => (
+  <AppBar position="sticky" sx={{ height: "100%" }}>
+    <Toolbar variant="dense" sx={{ height: "100%" }}>
+      <Typography variant="h3" fontWeight="bold" flex={1}>
+        {props.text}
+      </Typography>
+      <Stack direction="row" spacing={4} alignItems="center" flex={1}>
+        {NAV.map(([view, label]) => (
           <Typography
+            key={view}
             variant="h5"
-            onClick={() => props.onChangeView(true)}
+            onClick={() => props.onChangeView(view)}
             sx={{
               cursor: "pointer",
-              textDecoration: props.isRepairView ? "underline" : "none",
+              textDecoration: props.view === view ? "underline" : "none",
             }}
           >
-            Data Cleaning
+            {label}
           </Typography>
-          <Typography
-            variant="h5"
-            onClick={() => props.onChangeView(false)}
-            sx={{
-              cursor: "pointer",
-              textDecoration: !props.isRepairView ? "underline" : "none",
-            }}
-          >
-            kb_log_index
-          </Typography>
-        </Stack>
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Typography>Light</Typography>
-          <FormControlLabel
-            control={
-              <ThemeSwitch
-                checked={props.switch}
-                onChange={(e) => props.onToggleSwitch(e.target.checked)}
-              />
-            }
-          />
-          <Typography>Dark</Typography>
-        </Stack>
-      </Toolbar>
-    </AppBar>
-  );
-};
+        ))}
+      </Stack>
+      <Stack direction="row" spacing={1} alignItems="center">
+        <Typography>Light</Typography>
+        <FormControlLabel
+          control={
+            <ThemeSwitch
+              checked={props.switch}
+              onChange={(event) => props.onToggleSwitch(event.target.checked)}
+            />
+          }
+        />
+        <Typography>Dark</Typography>
+      </Stack>
+    </Toolbar>
+  </AppBar>
+);
 
 export default Header;

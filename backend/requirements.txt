@@ -5,9 +5,4 @@ uvicorn
 python-multipart
 pandas
 sentence-transformers
-elasticsearch
-qdrant-client==1.15.1
-python-multipart
 openai
-ollama
-anthropic
